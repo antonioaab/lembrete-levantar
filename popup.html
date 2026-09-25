@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lembrete de Levantar</title>
+    <link rel="stylesheet" href="common.css" />
+    <style>
+      body {
+        width: 300px;
+        padding: 14px;
+      }
+      .status {
+        background: var(--surface);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      .status .label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .status .big {
+        font-size: 30px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .row > button {
+        flex: 1;
+      }
+      fieldset {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin: 4px 0 8px;
+        padding: 10px;
+      }
+      legend {
+        padding: 0 4px;
+      }
+      .stop-custom {
+        display: flex;
+        gap: 6px;
+      }
+      .stop-custom input {
+        flex: 1;
+        min-width: 0;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 4px;
+      }
+      a {
+        color: var(--primary);
+        cursor: pointer;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="status">
+      <div class="label muted" id="label">…</div>
+      <div class="big" id="big">–</div>
+      <div class="muted" id="detail"></div>
+    </div>
+
+    <div class="row">
+      <button id="stood" class="primary">Levantei agora</button>
+    </div>
+    <div class="row">
+      <button id="pause">Pausar</button>
+      <button id="resume" hidden>Retomar</button>
+      <button id="stopToggle">Parar até…</button>
+      <button id="cancelStop" hidden>Cancelar parada</button>
+    </div>
+
+    <fieldset id="stopPanel" hidden>
+      <legend class="muted">Parar tudo até</legend>
+      <div class="row">
+        <button id="stop1h">1 hora</button>
+        <button id="stopNext">Próx. expediente</button>
+      </div>
+      <div class="stop-custom">
+        <input type="datetime-local" id="stopAt" />
+        <button id="stopCustom">Parar</button>
+      </div>
+      <div class="error" id="stopError"></div>
+    </fieldset>
+
+    <footer>
+      <span class="muted" id="interval"></span>
+      <a id="options">Configurações</a>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
