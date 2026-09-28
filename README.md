@@ -21,6 +21,8 @@ Depois de editar o código, clique em **↻ Recarregar** no card da extensão em
 | **Levantei** ou fechar no "X" | Reinicia o ciclo completo |
 | **Adiar 5/10/15** | Novo lembrete em N min |
 | 30 s sem resposta | Para o som, fecha a janela e reinicia o ciclo |
+| Fim do intervalo com você **ausente** (tela bloqueada ou sem teclado/mouse há 1 min) | Um bip só; a janela espera você fechar, sem os 30 s |
+| Bloqueou a tela durante o alarme | O som para e a janela passa a esperar |
 | **Pausar** / **Retomar** | Congela e continua de onde parou |
 | **Parar até…** | Suspende até a data/hora; na volta, ciclo novo |
 | Fora do horário de trabalho | Suspenso; ao entrar no horário, ciclo novo |
@@ -44,7 +46,7 @@ node tests/state-machine.test.mjs
 ## Estrutura
 
 ```
-manifest.json      MV3, permissões: alarms, storage, offscreen
+manifest.json      MV3, permissões: alarms, storage, offscreen, idle
 background.js      service worker: máquina de estados, alarmes, badge
 shared.js          padrões, horário de trabalho, formatação
 offscreen.*        alarme sintetizado com Web Audio

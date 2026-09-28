@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Lembrete de Levantar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lembra você de levantar da cadeira a cada intervalo, com alarme sonoro e opção de adiar.",
-  "permissions": ["alarms", "storage", "offscreen"],
+  "permissions": ["alarms", "storage", "offscreen", "idle"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

@@ -8,6 +8,7 @@
 // state = {
 //   phase: 'counting' | 'snoozed' | 'reminding' | 'suspended' | null,
 //   dueAt, reminderEndsAt, reminderWindowId,
+//   reminderMode: 'loud' (alarme em loop, 30 s) | 'waiting' (ausente: um bip, espera fechar),
 //   suspended: 'paused' | 'stopped' | 'offhours' | null,
 //   paused, pausedRemainingMs, pausedPhase,
 //   stopUntil,
@@ -19,6 +20,7 @@ import {
   nextWorkStart,
   formatTime,
   formatDateTime,
+  isAway,
   REMINDER_MS,
   SNOOZE_OPTIONS,
 } from './shared.js';
@@ -70,6 +72,7 @@ async function ensureSession(ctx) {
   state.dueAt = null;
   state.reminderEndsAt = null;
   state.reminderWindowId = null;
+  state.reminderMode = null;
   state.pausedRemainingMs = null;
   await chrome.storage.session.set({ booted: true });
 }
@@ -92,6 +95,7 @@ function startCycle(ctx, ms = intervalMs(ctx.settings), phase = 'counting') {
   ctx.state.phase = phase;
   ctx.state.dueAt = Date.now() + ms;
   ctx.state.reminderEndsAt = null;
+  ctx.state.reminderMode = null;
 }
 
 async function evaluate(ctx) {
@@ -99,6 +103,7 @@ async function evaluate(ctx) {
   const now = Date.now();
 
   if (state.stopUntil && now >= state.stopUntil) state.stopUntil = null;
+  chrome.idle.setDetectionInterval(settings.idleThresholdMin * 60);
 
   const reason = suspensionReason(settings, state, now);
   if (reason) {
@@ -122,7 +127,7 @@ async function evaluate(ctx) {
   // Prazos vencidos (fallback caso algum alarme tenha atrasado ou se perdido).
   if ((state.phase === 'counting' || state.phase === 'snoozed') && state.dueAt <= now) {
     await startReminder(ctx);
-  } else if (state.phase === 'reminding' && state.reminderEndsAt <= now) {
+  } else if (state.phase === 'reminding' && state.reminderMode === 'loud' && state.reminderEndsAt <= now) {
     await dismissReminder(ctx);
     startCycle(ctx);
   }
@@ -138,7 +143,7 @@ async function scheduleAlarms(state, now) {
     await chrome.alarms.clear(ALARM_DUE);
   }
 
-  if (state.phase === 'reminding') {
+  if (state.phase === 'reminding' && state.reminderMode === 'loud') {
     await chrome.alarms.create(ALARM_REMINDER_TIMEOUT, { when: state.reminderEndsAt });
   } else {
     await chrome.alarms.clear(ALARM_REMINDER_TIMEOUT);
@@ -165,16 +170,28 @@ async function scheduleAlarms(state, now) {
 // ---------------------------------------------------------------------------
 // Lembrete (janela + som)
 
+// Presente: alarme em loop por 30 s e, sem resposta, ciclo novo.
+// Ausente (tela bloqueada ou sem uso do teclado/mouse): um bip só, e a janela
+// espera ser fechada, sem timeout, para não apitar sem ninguém por perto.
 async function startReminder(ctx) {
   const { state, settings } = ctx;
   state.phase = 'reminding';
   state.dueAt = null;
-  state.reminderEndsAt = Date.now() + REMINDER_MS;
-  await playSound(settings.volume);
+  const idleState = await chrome.idle.queryState(settings.idleThresholdMin * 60);
+  if (isAway(idleState)) {
+    state.reminderMode = 'waiting';
+    state.reminderEndsAt = null;
+    await playSound(settings.volume, { once: true });
+  } else {
+    state.reminderMode = 'loud';
+    state.reminderEndsAt = Date.now() + REMINDER_MS;
+    await playSound(settings.volume);
+  }
   try {
     state.reminderWindowId = await openReminderWindow(state.reminderWindowId);
   } catch (err) {
-    // Sem janela o som ainda toca e o timeout de 30 s reinicia o ciclo.
+    // Sem janela: no modo alto, o timeout de 30 s reinicia o ciclo; no modo
+    // ausente, o badge "!" fica até um "Levantei" pelo popup.
     console.error('[lembrete] falha ao abrir a janela', err);
     state.reminderWindowId = null;
   }
@@ -217,6 +234,7 @@ async function dismissReminder(ctx) {
   const id = state.reminderWindowId;
   state.reminderWindowId = null;
   state.reminderEndsAt = null;
+  state.reminderMode = null;
   await stopSound();
   if (id != null) {
     try {
@@ -240,10 +258,10 @@ async function ensureOffscreen() {
   });
 }
 
-async function playSound(volume, durationMs = null) {
+async function playSound(volume, { durationMs = null, once = false } = {}) {
   try {
     await ensureOffscreen();
-    await chrome.runtime.sendMessage({ target: 'offscreen', type: 'play', volume, durationMs });
+    await chrome.runtime.sendMessage({ target: 'offscreen', type: 'play', volume, durationMs, once });
   } catch (err) {
     console.error('[lembrete] falha ao tocar o som', err);
   }
@@ -271,7 +289,7 @@ async function updateBadge({ state }, now) {
     case 'reminding':
       text = '!';
       color = COLORS.reminding;
-      title = 'Hora de levantar!';
+      title = state.reminderMode === 'waiting' ? 'Hora de levantar! (aguardando você voltar)' : 'Hora de levantar!';
       break;
     case 'counting':
     case 'snoozed': {
@@ -307,6 +325,7 @@ function buildStatus({ settings, state }) {
     dueAt: state.dueAt,
     reminderEndsAt: state.reminderEndsAt,
     reminderWindowId: state.reminderWindowId,
+    reminderMode: state.reminderMode ?? null,
     stopUntil: state.stopUntil,
     paused: !!state.paused,
     pausedRemainingMs: state.pausedRemainingMs ?? null,
@@ -340,7 +359,8 @@ const handlers = {
   // do background faz o mesmo; o que chegar primeiro vence.
   async reminderTimeout(ctx) {
     const { state } = ctx;
-    if (state.phase !== 'reminding' || Date.now() < state.reminderEndsAt - 1500) return;
+    if (state.phase !== 'reminding' || state.reminderMode !== 'loud') return;
+    if (Date.now() < state.reminderEndsAt - 1500) return;
     await dismissReminder(ctx);
     startCycle(ctx);
   },
@@ -376,7 +396,7 @@ const handlers = {
   },
 
   async testSound(ctx, { volume }) {
-    await playSound(Number.isFinite(volume) ? volume : ctx.settings.volume, 3000);
+    await playSound(Number.isFinite(volume) ? volume : ctx.settings.volume, { durationMs: 3000 });
   },
 };
 
@@ -417,6 +437,17 @@ chrome.storage.onChanged.addListener((changes, area) => {
       state.pausedRemainingMs = intervalMs(ctx.settings);
       state.pausedPhase = 'counting';
     }
+  });
+});
+
+// Ficou ausente durante o alarme em loop: para o som e passa a esperar a volta.
+chrome.idle.onStateChanged.addListener((idleState) => {
+  if (!isAway(idleState)) return;
+  job(async ({ state }) => {
+    if (state.phase !== 'reminding' || state.reminderMode !== 'loud') return;
+    state.reminderMode = 'waiting';
+    state.reminderEndsAt = null;
+    await stopSound();
   });
 });
 

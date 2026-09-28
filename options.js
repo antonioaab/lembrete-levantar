@@ -1,4 +1,4 @@
-import { INTERVAL_MAX, INTERVAL_MIN, mergeSettings, parseHHMM, sendMessage } from './shared.js';
+import { IDLE_MAX, IDLE_MIN, INTERVAL_MAX, INTERVAL_MIN, mergeSettings, parseHHMM, sendMessage } from './shared.js';
 
 const $ = (id) => document.getElementById(id);
 const DAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -65,11 +65,22 @@ function onIntervalChange() {
   if (value !== settings.intervalMin) save({ intervalMin: value });
 }
 
+function onIdleChange() {
+  const value = Number($('idle').value);
+  if (!Number.isInteger(value) || value < IDLE_MIN || value > IDLE_MAX) {
+    $('idleError').textContent = `Use um número inteiro entre ${IDLE_MIN} e ${IDLE_MAX}.`;
+    return;
+  }
+  $('idleError').textContent = '';
+  if (value !== settings.idleThresholdMin) save({ idleThresholdMin: value });
+}
+
 async function init() {
   const stored = await chrome.storage.local.get('settings');
   settings = mergeSettings(stored.settings);
 
   $('interval').value = settings.intervalMin;
+  $('idle').value = settings.idleThresholdMin;
   $('volume').value = settings.volume;
   $('volumeLabel').textContent = `${settings.volume}%`;
   $('whEnabled').checked = settings.workHours.enabled;
@@ -79,6 +90,7 @@ async function init() {
   renderWorkHoursEnabled();
 
   $('interval').addEventListener('change', onIntervalChange);
+  $('idle').addEventListener('change', onIdleChange);
   $('volume').addEventListener('input', () => {
     $('volumeLabel').textContent = `${$('volume').value}%`;
   });

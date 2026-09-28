@@ -3,6 +3,7 @@
 export const DEFAULT_SETTINGS = {
   intervalMin: 40,
   volume: 100,
+  idleThresholdMin: 1,
   workHours: {
     enabled: false,
     days: [1, 2, 3, 4, 5], // 0 = domingo … 6 = sábado
@@ -13,6 +14,8 @@ export const DEFAULT_SETTINGS = {
 
 export const INTERVAL_MIN = 1;
 export const INTERVAL_MAX = 180;
+export const IDLE_MIN = 1;
+export const IDLE_MAX = 30;
 export const REMINDER_MS = 30_000;
 export const SNOOZE_OPTIONS = [5, 10, 15];
 
@@ -22,6 +25,11 @@ export function mergeSettings(saved) {
     ...(saved || {}),
     workHours: { ...DEFAULT_SETTINGS.workHours, ...(saved?.workHours || {}) },
   };
+}
+
+// Estado do chrome.idle: 'idle' (sem teclado/mouse além do limite) ou 'locked' (tela bloqueada).
+export function isAway(idleState) {
+  return idleState === 'idle' || idleState === 'locked';
 }
 
 export function parseHHMM(value) {

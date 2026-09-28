@@ -8,7 +8,9 @@ const alarms = new Map();
 const windows = new Map(); let winSeq = 1;
 const sound = [];
 const badge = {};
-const onChanged = ev(), onAlarm = ev(), onRemoved = ev(), onMessage = ev(), onInstalled = ev(), onStartup = ev();
+const onChanged = ev(), onAlarm = ev(), onRemoved = ev(), onMessage = ev(), onInstalled = ev(), onStartup = ev(), onIdle = ev();
+let idleState = 'active';
+let idleInterval = null;
 let offscreenOpen = false;
 const area = (name) => ({
   async get(keys) { keys = typeof keys === 'string' ? [keys] : keys; const o = {}; for (const k of keys) if (k in store[name]) o[k] = structuredClone(store[name][k]); return o; },
@@ -27,8 +29,9 @@ globalThis.chrome = {
   runtime: {
     onMessage, onInstalled, onStartup,
     async getContexts() { return offscreenOpen ? [{}] : []; },
-    async sendMessage(m) { if (m.target === 'offscreen') sound.push(m.type); },
+    async sendMessage(m) { if (m.target === 'offscreen') sound.push(m.type === 'play' && m.once ? 'beep' : m.type); },
   },
+  idle: { async queryState(sec) { assert.equal(sec, idleInterval); return idleState; }, setDetectionInterval(sec) { idleInterval = sec; }, onStateChanged: onIdle },
   offscreen: { async createDocument() { offscreenOpen = true; } },
   action: { async setBadgeText({ text }) { badge.text = text; }, async setBadgeBackgroundColor() {}, async setBadgeTextColor() {}, async setTitle({ title }) { badge.title = title; } },
 };
@@ -131,4 +134,39 @@ await advance(40 * MIN); s = await st(); assert.equal(s.phase, 'reminding');
 await msg('pause'); s = await st(); assert.equal(windows.size, 0); assert.equal(s.pausedRemainingMs, 40 * MIN);
 await msg('resume'); s = await st(); assert.equal(s.dueAt - T, 40 * MIN);
 console.log('ok 12 pausa durante lembrete');
+
+// 13. ausente (sem uso) quando zera: um bip, janela espera sem timeout
+assert.equal(idleInterval, 60, 'limite padrão de 1 min');
+idleState = 'idle';
+await advance(40 * MIN); s = await st();
+assert.equal(s.phase, 'reminding'); assert.equal(s.reminderMode, 'waiting'); assert.equal(sound.at(-1), 'beep');
+assert.equal(windows.size, 1); assert.ok(!alarms.has('reminder-timeout'));
+const beeps = sound.length;
+await advance(2 * 60 * MIN); s = await st();
+assert.equal(s.phase, 'reminding'); assert.equal(windows.size, 1); assert.equal(sound.length, beeps, 'não toca de novo');
+idleState = 'active';
+await chrome.windows.remove(s.reminderWindowId); await settle(); s = await st();
+assert.equal(s.phase, 'counting'); assert.equal(s.dueAt - T, 40 * MIN); assert.equal(s.reminderMode, null);
+console.log('ok 13 ausente: um bip e espera fechar');
+
+// 14. tela bloqueada + adiar a partir do modo espera
+idleState = 'locked';
+await advance(40 * MIN); s = await st(); assert.equal(s.reminderMode, 'waiting');
+idleState = 'active';
+await msg('snooze', { minutes: 10 }); s = await st(); assert.equal(s.phase, 'snoozed'); assert.equal(s.dueAt - T, 10 * MIN);
+await advance(10 * MIN); s = await st(); assert.equal(s.reminderMode, 'loud'); assert.equal(sound.at(-1), 'play');
+console.log('ok 14 tela bloqueada + adiar; presente volta ao alarme em loop');
+
+// 15. bloqueou a tela durante o alarme em loop: para o som e passa a esperar
+onIdle.fire('locked'); await settle(); s = await st();
+assert.equal(s.reminderMode, 'waiting'); assert.equal(sound.at(-1), 'stop'); assert.ok(!alarms.has('reminder-timeout'));
+await advance(5 * MIN); s = await st(); assert.equal(s.phase, 'reminding');
+onIdle.fire('active'); await settle(); s = await st(); assert.equal(s.reminderMode, 'waiting');
+await msg('stood'); s = await st(); assert.equal(s.phase, 'counting'); assert.equal(windows.size, 0);
+console.log('ok 15 bloqueio durante o alarme vira modo espera');
+
+// 16. limite configurável
+await chrome.storage.local.set({ settings: { ...store.local.settings, idleThresholdMin: 5 } }); await settle();
+await st(); assert.equal(idleInterval, 300);
+console.log('ok 16 limite de ausência configurável');
 console.log('TODOS OS TESTES PASSARAM');

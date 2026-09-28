@@ -2,7 +2,7 @@
 
 - **Autor:** Antonio Brasil
 - **Data:** 2026-09-25
-- **Status:** Aprovado — v1 implementada
+- **Status:** Aprovado — v1.1 implementada (modo ausente, 2026-09-28)
 - **Uso:** pessoal (instalada em modo desenvolvedor, sem publicar na Chrome Web Store)
 
 ## 1. Problema
@@ -17,7 +17,7 @@ Uma extensão do Chrome que roda sempre em segundo plano, conta um intervalo (pa
 
 - Histórico, estatísticas ou metas diárias.
 - Sincronizar entre computadores.
-- Detectar ausência (tela bloqueada, sem uso de teclado/mouse). O contador **sempre conta**, com ou sem uso do computador.
+- Suspender o contador por ausência. O contador **sempre conta**; a ausência só muda como o lembrete toca (RF12).
 - Rodar com o Chrome fechado (limitação da plataforma, ver §8).
 - Publicar na Chrome Web Store.
 
@@ -128,11 +128,21 @@ Mostra o estado atual e as ações rápidas:
 
 As alterações são salvas na hora (sem botão Salvar) e confirmadas com um feedback discreto ("Salvo").
 
+### RF12 — Modo ausente (v1.1)
+Motivo: o alarme em loop tocou por 30 s com o usuário no almoço e incomodou os colegas.
+1. O contador **continua contando** normalmente com o usuário ausente.
+2. Quando o lembrete dispara, a extensão consulta `chrome.idle`. O usuário é considerado **ausente** se a tela estiver bloqueada (`locked`) ou se não houver uso de teclado/mouse no sistema há N min (`idle`).
+3. **Presente:** comportamento do RF3 (alarme em loop, timeout de 30 s).
+4. **Ausente:** toca **um bip só**, abre a janela do lembrete e **espera sem timeout**. O ciclo só recomeça quando o usuário fechar a janela ou clicar em Levantei. Adiar continua disponível.
+5. Se o usuário ficar ausente durante o alarme em loop (ex.: bloqueia a tela), o som para e o lembrete passa para o modo de espera.
+6. N é configurável (1–30 min, padrão **1 min**). Um falso positivo (lendo sem mexer no mouse) só troca o alarme por um bip, então o limite é curto.
+7. Durante a espera, o badge mostra `!` e o popup mostra "Aguardando você fechar o lembrete".
+
 ## 6. Requisitos não funcionais
 
 - **Manifest V3**, sem dependências externas, sem build (HTML/CSS/JS puro).
 - **Sem rede:** nenhuma requisição externa; tudo local.
-- **Permissões mínimas:** `alarms`, `storage`, `offscreen` (áudio) e `windows`, se necessário. Sem `tabs` ou acesso a sites.
+- **Permissões mínimas:** `alarms`, `storage`, `offscreen` (áudio) e `idle` (ausência). Sem `tabs` ou acesso a sites.
 - **Precisão:** o lembrete dispara com no máximo ~1 min de atraso em relação ao previsto (limite prático do `chrome.alarms`).
 - **Idioma:** interface em português.
 - **Consumo:** desprezível; nada de `setInterval` rodando no service worker.
@@ -183,11 +193,12 @@ lembrete-levantar/
 |---|---|---|
 | D1 | Janela popup em vez de notificação nativa | Notificação do Chrome aceita no máximo 2 botões; precisamos de 4. |
 | D2 | Alarme em loop por até 30 s | Escolha do usuário: máxima chance de perceber. |
-| D3 | Ausência não é detectada; conta sempre | Escolha do usuário. |
+| D3 | ~~Ausência não é detectada; conta sempre~~ Substituída pela D8 | Escolha do usuário na v1. |
 | D4 | Pausa manual retoma de onde parou; "Parar até" e início do expediente começam do zero | Pausa é curta (ex.: reunião) e o tempo sentado continua valendo; as outras suspensões são longas. Validado. |
 | D5 | Timeout e fechar no "X" equivalem a "Levantei" | Requisito: "se não adiar em 30 s, reinicia o contador". |
 | D6 | Horário de trabalho desligado por padrão | Mantém o comportamento "sempre roda" até eu configurar. |
 | D7 | Alarme sintetizado (Web Audio), sem arquivo de áudio | Escolha do usuário; nada de assets binários. |
+| D8 | Ausência não pausa o contador; só muda o lembrete para um bip + espera sem timeout (RF12) | Proposta do usuário em 2026-09-28, depois do alarme tocar no almoço. |
 
 ## 11. Perguntas em aberto
 

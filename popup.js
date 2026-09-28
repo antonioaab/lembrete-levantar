@@ -23,6 +23,7 @@ function render() {
     case 'reminding':
       label = 'Lembrete ativo';
       big = 'Levante!';
+      if (status.reminderMode === 'waiting') detail = 'Aguardando você fechar o lembrete';
       break;
     case 'counting':
     case 'snoozed':

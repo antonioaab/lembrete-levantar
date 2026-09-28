@@ -51,9 +51,13 @@
       <h1>🧍 Hora de levantar!</h1>
       <p class="muted" style="margin: 6px 0 0">Estique as pernas, beba água, olhe pra longe.</p>
     </div>
-    <div>
+    <div id="loud">
       <div class="bar"><div id="bar"></div></div>
       <div class="countdown muted" id="countdown">Reinicia em 30 s</div>
+    </div>
+    <div id="waiting" class="countdown muted" hidden>
+      Parecia que você não estava por perto, então tocou só um bip.<br />
+      O contador recomeça quando você fechar este lembrete.
     </div>
     <button id="stood" class="primary" autofocus>Levantei</button>
     <div>
