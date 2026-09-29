@@ -29,7 +29,7 @@ globalThis.chrome = {
   runtime: {
     onMessage, onInstalled, onStartup,
     async getContexts() { return offscreenOpen ? [{}] : []; },
-    async sendMessage(m) { if (m.target === 'offscreen') sound.push(m.type === 'play' && m.once ? 'beep' : m.type); },
+    async sendMessage(m) { if (m.target === 'offscreen') { sound.push(m.type === 'play' && m.once ? 'beep' : m.type); if (m.type === 'play' && !m.once && m.durationMs !== 3000) assert.equal(m.durationMs, 10000, 'alarme dura 10 s'); } },
   },
   idle: { async queryState(sec) { assert.equal(sec, idleInterval); return idleState; }, setDetectionInterval(sec) { idleInterval = sec; }, onStateChanged: onIdle },
   offscreen: { async createDocument() { offscreenOpen = true; } },

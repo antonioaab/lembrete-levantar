@@ -2,7 +2,7 @@
 
 - **Autor:** Antonio Brasil
 - **Data:** 2026-09-25
-- **Status:** Aprovado — v1.1 implementada (modo ausente, 2026-09-28)
+- **Status:** Aprovado — v1.1 implementada (modo ausente, 2026-09-28; alarme de 10 s, 2026-09-29)
 - **Uso:** pessoal (instalada em modo desenvolvedor, sem publicar na Chrome Web Store)
 
 ## 1. Problema
@@ -26,7 +26,7 @@ Uma extensão do Chrome que roda sempre em segundo plano, conta um intervalo (pa
 | Termo | Definição |
 |---|---|
 | **Ciclo** | Contagem do intervalo configurado (ex.: 40 min) até disparar o lembrete. |
-| **Lembrete** | Janela popup + alarme em loop, com duração máxima de 30 s. |
+| **Lembrete** | Janela popup aberta por até 30 s, com alarme em loop nos primeiros 10 s. |
 | **Adiamento** | Novo prazo curto (5, 10 ou 15 min) depois do qual o lembrete dispara de novo. |
 | **Pausa manual** | Suspensão por tempo indeterminado até eu retomar. |
 | **Parar até** | Suspensão com data/hora de retorno definida. |
@@ -65,8 +65,8 @@ Regra de precedência quando há mais de uma suspensão: **Pausa manual > Parar 
 2. Conteúdo: mensagem ("Hora de levantar!"), barra ou número com a **contagem regressiva de 30 s** e os botões:
    - **Levantei**: fecha o lembrete e reinicia o ciclo completo.
    - **Adiar 5 min** / **Adiar 10 min** / **Adiar 15 min**: fecha o lembrete e agenda o próximo para daqui a N min.
-3. O **alarme toca em loop** desde que a janela abre até eu clicar em um botão ou os 30 s acabarem.
-4. **Timeout (30 s sem resposta):** para o som, fecha a janela e reinicia o ciclo completo (mesmo efeito de "Levantei").
+3. O **alarme toca em loop** desde que a janela abre até eu clicar em um botão ou **10 s** passarem (o que vier primeiro). Depois disso a janela continua aberta, em silêncio, até completar os 30 s.
+4. **Timeout (30 s sem resposta):** fecha a janela e reinicia o ciclo completo (mesmo efeito de "Levantei").
 5. Fechar a janela no "X" tem o mesmo efeito de "Levantei".
 6. Só pode existir um lembrete aberto por vez. Se um novo disparo acontecer com a janela já aberta, a janela existente é reaproveitada e ganha foco.
 7. Se o lembrete disparar enquanto o Chrome estiver minimizado ou sem foco, a janela popup ainda assim aparece na frente.
@@ -132,7 +132,7 @@ As alterações são salvas na hora (sem botão Salvar) e confirmadas com um fee
 Motivo: o alarme em loop tocou por 30 s com o usuário no almoço e incomodou os colegas.
 1. O contador **continua contando** normalmente com o usuário ausente.
 2. Quando o lembrete dispara, a extensão consulta `chrome.idle`. O usuário é considerado **ausente** se a tela estiver bloqueada (`locked`) ou se não houver uso de teclado/mouse no sistema há N min (`idle`).
-3. **Presente:** comportamento do RF3 (alarme em loop, timeout de 30 s).
+3. **Presente:** comportamento do RF3 (alarme em loop por 10 s, timeout de 30 s).
 4. **Ausente:** toca **um bip só**, abre a janela do lembrete e **espera sem timeout**. O ciclo só recomeça quando o usuário fechar a janela ou clicar em Levantei. Adiar continua disponível.
 5. Se o usuário ficar ausente durante o alarme em loop (ex.: bloqueia a tela), o som para e o lembrete passa para o modo de espera.
 6. N é configurável (1–30 min, padrão **1 min**). Um falso positivo (lendo sem mexer no mouse) só troca o alarme por um bip, então o limite é curto.
@@ -177,7 +177,7 @@ lembrete-levantar/
 1. Instalar a extensão: sem nenhum clique, o badge mostra `40` e passa a decrementar a cada minuto.
 2. Com intervalo de 1 min, depois de ~1 min abre a janela com o alarme em loop e a contagem de 30 s.
 3. Clicar em **Adiar 5 min**: o som para, a janela fecha e o badge mostra `5`; depois de 5 min o lembrete volta.
-4. Não clicar em nada por 30 s: o som para, a janela fecha e o badge volta ao intervalo configurado.
+4. Não clicar em nada: o som para aos 10 s; aos 30 s a janela fecha e o badge volta ao intervalo configurado.
 5. **Levantei** e fechar no "X" reiniciam o ciclo completo.
 6. Mudar o intervalo para 25: o ciclo reinicia com 25 min.
 7. **Testar som** toca no volume do slider; volume 0% fica mudo.
@@ -192,7 +192,7 @@ lembrete-levantar/
 | # | Decisão | Motivo |
 |---|---|---|
 | D1 | Janela popup em vez de notificação nativa | Notificação do Chrome aceita no máximo 2 botões; precisamos de 4. |
-| D2 | Alarme em loop por até 30 s | Escolha do usuário: máxima chance de perceber. |
+| D2 | Alarme em loop por até 10 s (era 30 s na v1); janela segue 30 s | Escolha do usuário; reduzido em 2026-09-29 para incomodar menos. |
 | D3 | ~~Ausência não é detectada; conta sempre~~ Substituída pela D8 | Escolha do usuário na v1. |
 | D4 | Pausa manual retoma de onde parou; "Parar até" e início do expediente começam do zero | Pausa é curta (ex.: reunião) e o tempo sentado continua valendo; as outras suspensões são longas. Validado. |
 | D5 | Timeout e fechar no "X" equivalem a "Levantei" | Requisito: "se não adiar em 30 s, reinicia o contador". |

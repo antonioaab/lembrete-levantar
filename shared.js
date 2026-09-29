@@ -16,7 +16,8 @@ export const INTERVAL_MIN = 1;
 export const INTERVAL_MAX = 180;
 export const IDLE_MIN = 1;
 export const IDLE_MAX = 30;
-export const REMINDER_MS = 30_000;
+export const REMINDER_MS = 30_000; // janela aberta esperando resposta
+export const ALARM_MS = 10_000; // alarme em loop, dentro da janela
 export const SNOOZE_OPTIONS = [5, 10, 15];
 
 export function mergeSettings(saved) {

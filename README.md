@@ -17,7 +17,7 @@ Depois de editar o código, clique em **↻ Recarregar** no card da extensão em
 
 | Situação | O que acontece |
 |---|---|
-| Fim do intervalo | Abre uma janela com o alarme em loop por até 30 s |
+| Fim do intervalo | Abre uma janela por até 30 s, com o alarme em loop nos primeiros 10 s |
 | **Levantei** ou fechar no "X" | Reinicia o ciclo completo |
 | **Adiar 5/10/15** | Novo lembrete em N min |
 | 30 s sem resposta | Para o som, fecha a janela e reinicia o ciclo |

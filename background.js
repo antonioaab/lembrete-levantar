@@ -22,6 +22,7 @@ import {
   formatDateTime,
   isAway,
   REMINDER_MS,
+  ALARM_MS,
   SNOOZE_OPTIONS,
 } from './shared.js';
 
@@ -170,7 +171,7 @@ async function scheduleAlarms(state, now) {
 // ---------------------------------------------------------------------------
 // Lembrete (janela + som)
 
-// Presente: alarme em loop por 30 s e, sem resposta, ciclo novo.
+// Presente: alarme em loop por 10 s, janela aberta por 30 s e, sem resposta, ciclo novo.
 // Ausente (tela bloqueada ou sem uso do teclado/mouse): um bip só, e a janela
 // espera ser fechada, sem timeout, para não apitar sem ninguém por perto.
 async function startReminder(ctx) {
@@ -185,7 +186,7 @@ async function startReminder(ctx) {
   } else {
     state.reminderMode = 'loud';
     state.reminderEndsAt = Date.now() + REMINDER_MS;
-    await playSound(settings.volume);
+    await playSound(settings.volume, { durationMs: ALARM_MS });
   }
   try {
     state.reminderWindowId = await openReminderWindow(state.reminderWindowId);
