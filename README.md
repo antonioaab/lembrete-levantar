@@ -4,14 +4,25 @@ Extensão do Chrome que lembra você de levantar da cadeira a cada N minutos (pa
 
 ## Instalar
 
-1. Abra `chrome://extensions`.
-2. Ligue o **Modo do desenvolvedor** (canto superior direito).
-3. Clique em **Carregar sem compactação** e escolha esta pasta (`lembrete-levantar`).
-4. Fixe o ícone na barra (ícone de quebra-cabeça → alfinete) para ver os minutos restantes.
+A extensão não está na Chrome Web Store: você baixa a pasta e carrega no Chrome em modo desenvolvedor.
+
+1. Baixe o código: no topo desta página, clique em **Code → Download ZIP** e extraia o arquivo numa pasta que vai ficar onde está (por exemplo, `Documentos`). Quem usa git pode clonar: `git clone https://github.com/antonioaab/lembrete-levantar.git`.
+2. Abra `chrome://extensions`.
+3. Ligue o **Modo do desenvolvedor** (canto superior direito).
+4. Clique em **Carregar sem compactação** e escolha a pasta que tem o `manifest.json`. Pelo ZIP ela se chama `lembrete-levantar-main`; no Windows, a extração às vezes cria uma pasta com o mesmo nome dentro de outra, e a certa é a de dentro.
+5. Fixe o ícone na barra (ícone de quebra-cabeça → alfinete) para ver os minutos restantes.
 
 O contador começa sozinho. Para mudar o intervalo, o volume ou o horário de trabalho, clique com o botão direito no ícone → **Opções** (ou use o link **Configurações** no popup).
 
-Depois de editar o código, clique em **↻ Recarregar** no card da extensão em `chrome://extensions`.
+Não apague nem mova a pasta depois de instalar: o Chrome lê a extensão dela, e sem a pasta a extensão para de funcionar.
+
+### Atualizar
+
+Baixe o ZIP de novo e substitua os arquivos na mesma pasta (ou rode `git pull` no clone). Depois clique em **↻ Recarregar** no card da extensão em `chrome://extensions`. O mesmo vale depois de editar o código.
+
+### Contribuições
+
+O repositório é aberto só para leitura: não recebe pull requests nem issues.
 
 ## Como funciona
 
