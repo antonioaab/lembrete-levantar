@@ -67,3 +67,7 @@ options.*          configurações
 icons/             ícones gerados
 tests/             simulação da máquina de estados
 ```
+
+## Licença
+
+[MIT](LICENSE): qualquer pessoa pode usar, copiar, modificar e distribuir o código para qualquer fim, inclusive comercial, desde que mantenha o aviso de copyright e o texto da licença. O código vem sem garantia.
